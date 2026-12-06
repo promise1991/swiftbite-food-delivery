@@ -3,7 +3,7 @@
 global:
   clusterDomain: cluster.local
   image:
-    registry: 293160392232.dkr.ecr.eu-north-1.amazonaws.com            # REQUIRED: <account>.dkr.ecr.<region>.amazonaws.com (pass with --set)
+    registry: 0670-7929-0351.dkr.ecr.eu-north-1.amazonaws.com            # REQUIRED: <account>.dkr.ecr.<region>.amazonaws.com (pass with --set)
     tag: v4
     pullPolicy: IfNotPresent
   imagePullSecrets:

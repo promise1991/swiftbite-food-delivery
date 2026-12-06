@@ -17,7 +17,7 @@ jobs:
       - name: Configure AWS via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::293160392232:role/github-actions-swiftbite-deploy
+          role-to-assume: arn:aws:iam::YOUR_NEW_ID:role/github-actions-swiftbite-deploy
           aws-region: eu-north-1
       - name: Connect to EKS
         run: |
