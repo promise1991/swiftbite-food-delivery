@@ -7,6 +7,7 @@ terraform {
 
 provider "aws" {
   region = var.region
+  profile = "swiftbite-new"
 }
 
 # VPC - 2 AZs (plan only, no apply tonight)
@@ -32,6 +33,9 @@ module "eks" {
   version         = "20.8.0"
   cluster_name    = "swiftbite-eks"
   cluster_version = "1.32"
+  cluster_endpoint_public_access  = true
+  cluster_endpoint_private_access = true
+  cluster_endpoint_public_access_cidrs = ["102.88.167.16/32"]
   vpc_id          = module.vpc.vpc_id
   subnet_ids      = module.vpc.private_subnets
   eks_managed_node_groups = {
