@@ -33,11 +33,24 @@ module "eks" {
   version         = "20.8.0"
   cluster_name    = "swiftbite-eks"
   cluster_version = "1.32"
+  enable_cluster_creator_admin_permissions = true   // Allow promise-admin to have ClusterAdmin access to the EKS cluster
+  # cluster_addons = {    // Enable EBS CSI driver automatically — so Postgres PVC go Bound
+  #   aws-ebs-csi-driver = {
+  #     most_recent = true
+  #   }
+  # }
   cluster_endpoint_public_access  = true
   cluster_endpoint_private_access = true
-  cluster_endpoint_public_access_cidrs = ["102.88.167.16/32"]
+  cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
   vpc_id          = module.vpc.vpc_id
   subnet_ids      = module.vpc.private_subnets
+  eks_managed_node_group_defaults = {
+    iam_role_additional_policies = {
+      AmazonEKS_CNI_Policy = "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy"
+      AmazonEKSWorkerNodePolicy = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
+      AmazonEC2ContainerRegistryReadOnly = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+    }
+  }
   eks_managed_node_groups = {
     default = {
       instance_types = ["t3.large"]
