@@ -2,7 +2,7 @@ name: CI - App Only
 
 # Repo B: swiftbite-food-delivery - App ONLY.
 # Terraform checks live in Repo A: swiftbite-infra (infra.yml).
-# This CI checks App code only: secrets + Docker.
+# Gates: Gitleaks (secrets) + Trivy (Docker)
 
 on:
   pull_request:
@@ -18,12 +18,16 @@ jobs:
   gitleaks:
     name: Gitleaks - Secrets Scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Gitleaks Scan
         uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   trivy:
     name: Trivy - Docker Scan
