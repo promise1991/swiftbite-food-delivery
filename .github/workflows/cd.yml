@@ -17,7 +17,7 @@ jobs:
       - name: Configure AWS via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::YOUR_NEW_ID:role/github-actions-swiftbite-deploy
+          role-to-assume: arn:aws:iam::067079290351:role/github-actions-swiftbite-deploy
           aws-region: eu-north-1
       - name: Connect to EKS
         run: |
@@ -28,6 +28,25 @@ jobs:
           kubectl apply -f k8s/security/ -n swiftbitens || kubectl apply -f k8s/security/
           kubectl apply -f k8s/hpa.yaml -n swiftbitens
           echo "CD deploy done"
+      - name: Ensure gp3 default StorageClass
+        run: |
+          kubectl apply -f k8s/gp3-storageclass.yaml
+      - name: Build and push images to ECR
+        run: |
+          chmod +x 1-build-and-push-ecr.sh
+          ./1-build-and-push-ecr.sh
+      - name: Create ecr-secret
+        run: |
+          TOKEN=$(aws ecr get-login-password --region eu-north-1)
+          kubectl create secret docker-registry ecr-secret -n swiftbitens --docker-server=067079290351.dkr.ecr.eu-north-1.amazonaws.com --docker-username=AWS --docker-password=$TOKEN --dry-run=client -o yaml | kubectl apply -f -
+      - name: Deploy data chart
+        run: |
+          helm upgrade --install data ./helm/data -n swiftbitens --create-namespace --wait --timeout 10m
+      - name: Deploy SwiftBite with Helm
+        run: |
+          chmod +x 3-deploy-with-ecr.sh
+          ./3-deploy-with-ecr.sh
+
       - name: Verify pods
         run: |
           kubectl get pods -n swiftbitens
