@@ -7,6 +7,7 @@ terraform {
 
 provider "aws" {
   region = var.region
+  profile = "swiftbite-new"
 }
 
 # VPC - 2 AZs (plan only, no apply tonight)
@@ -18,22 +19,41 @@ module "vpc" {
   azs                = ["${var.region}a", "${var.region}b"]
   public_subnets     = ["10.0.1.0/24", "10.0.2.0/24"]
   private_subnets    = ["10.0.11.0/24", "10.0.12.0/24"]
+  database_subnets   = ["10.0.21.0/24", "10.0.22.0/24"]
+  create_database_subnet_group = true
   enable_nat_gateway = true
-  single_nat_gateway = true
+  single_nat_gateway = false
+  one_nat_gateway_per_az = true
   tags               = { Project = "swiftbite" }
 }
 
-# EKS - 2 nodes m7i-flex.large, plan only
+# EKS - 2 nodes t3.large, plan only
 module "eks" {
   source          = "terraform-aws-modules/eks/aws"
   version         = "20.8.0"
   cluster_name    = "swiftbite-eks"
   cluster_version = "1.32"
+  enable_cluster_creator_admin_permissions = true   // Allow promise-admin to have ClusterAdmin access to the EKS cluster
+  # cluster_addons = {    // Enable EBS CSI driver automatically — so Postgres PVC go Bound
+  #   aws-ebs-csi-driver = {
+  #     most_recent = true
+  #   }
+  # }
+  cluster_endpoint_public_access  = true
+  cluster_endpoint_private_access = true
+  cluster_endpoint_public_access_cidrs = ["0.0.0.0/0"]
   vpc_id          = module.vpc.vpc_id
   subnet_ids      = module.vpc.private_subnets
+  eks_managed_node_group_defaults = {
+    iam_role_additional_policies = {
+      AmazonEKS_CNI_Policy = "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy"
+      AmazonEKSWorkerNodePolicy = "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy"
+      AmazonEC2ContainerRegistryReadOnly = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly"
+    }
+  }
   eks_managed_node_groups = {
     default = {
-      instance_types = ["m7i-flex.large"]
+      instance_types = ["t3.large"]
       min_size       = 1
       max_size       = 2
       desired_size   = 1
@@ -50,8 +70,8 @@ resource "aws_db_instance" "postgres" {
   instance_class                      = "db.t3.micro"
   allocated_storage                   = 20
   storage_encrypted                   = true
-  backup_retention_period             = 7
-  deletion_protection                 = true
+  backup_retention_period = 0
+  deletion_protection = false
   iam_database_authentication_enabled = true
   db_name                             = "swiftbite"
   username                            = "swiftbite_admin"
