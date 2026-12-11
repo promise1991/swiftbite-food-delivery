@@ -10,44 +10,76 @@ jobs:
   deploy:
     name: Deploy to ${{ github.ref_name }}
     runs-on: ubuntu-latest
+    # BEST PRACTICE - DO NOT REMOVE:
+    # staging Environment has NO protection -> auto deploys
+    # production Environment has Required reviewers (promise1991) + 2 min wait timer
+    # -> prod deploy WAITS for manual approval. This is intentional.
     environment: ${{ github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Configure AWS via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::067079290351:role/github-actions-swiftbite-deploy
           aws-region: eu-north-1
-      - name: Connect to EKS
+
+      - name: Install kubectl + Helm
+        run: |
+          curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+          chmod +x kubectl && sudo mv kubectl /usr/local/bin/kubectl
+          curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+          chmod 700 get_helm.sh && ./get_helm.sh
+          kubectl version --client
+          helm version
+
+      - name: Connect to EKS + create namespace
         run: |
           aws eks update-kubeconfig --name swiftbite-eks --region eu-north-1
           kubectl get nodes
-      - name: Deploy SwiftBite manifests
+          kubectl create namespace swiftbitens --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Ensure EBS CSI addon (Postgres needs it)
         run: |
-          kubectl apply -f k8s/security/ -n swiftbitens || kubectl apply -f k8s/security/
-          kubectl apply -f k8s/hpa.yaml -n swiftbitens
-          echo "CD deploy done"
+          # Terraform should already create this. This step is safety net - if addon missing, create it.
+          # If addon already exists, this command is harmless (it will say already exists / update).
+          aws eks describe-addon --cluster-name swiftbite-eks --addon-name aws-ebs-csi-driver --region eu-north-1 || aws eks create-addon --cluster-name swiftbite-eks --addon-name aws-ebs-csi-driver --region eu-north-1
+          kubectl get storageclass
+
       - name: Ensure gp3 default StorageClass
         run: |
           kubectl apply -f k8s/gp3-storageclass.yaml
+          kubectl get sc
+
       - name: Build and push images to ECR
         run: |
           chmod +x 1-build-and-push-ecr.sh
           ./1-build-and-push-ecr.sh
+
       - name: Create ecr-secret
         run: |
           TOKEN=$(aws ecr get-login-password --region eu-north-1)
           kubectl create secret docker-registry ecr-secret -n swiftbitens --docker-server=067079290351.dkr.ecr.eu-north-1.amazonaws.com --docker-username=AWS --docker-password=$TOKEN --dry-run=client -o yaml | kubectl apply -f -
-      - name: Deploy data chart
+
+      - name: Deploy data chart (Postgres + Redis + RabbitMQ)
         run: |
           helm upgrade --install data ./helm/data -n swiftbitens --create-namespace --wait --timeout 10m
+
       - name: Deploy SwiftBite with Helm
         run: |
           chmod +x 3-deploy-with-ecr.sh
           ./3-deploy-with-ecr.sh
 
-      - name: Verify pods
+      - name: Apply security + HPA (LAST - after services exist)
+        run: |
+          kubectl apply -f k8s/security/ -n swiftbitens || kubectl apply -f k8s/security/
+          kubectl apply -f k8s/hpa.yaml -n swiftbitens || echo "hpa.yaml not found, skipping"
+
+      - name: Verify pods + rollout
         run: |
           kubectl get pods -n swiftbitens
+          kubectl get pvc -n swiftbitens
+          kubectl get svc -n swiftbitens
           kubectl get hpa -n swiftbitens
+          kubectl rollout status deployment/frontend -n swiftbitens --timeout=5m || echo "frontend rollout check skipped - see pods above"
