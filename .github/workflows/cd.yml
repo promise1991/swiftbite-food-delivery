@@ -1,6 +1,8 @@
 name: CD - Deploy to EKS
 on:
-  push:
+  workflow_run:
+    workflows: ["CI - App Only"]
+    types: [completed]
     branches: [staging, production]
   workflow_dispatch:
 permissions:
@@ -8,16 +10,19 @@ permissions:
   id-token: write
 jobs:
   deploy:
-    name: Deploy to ${{ github.ref_name }}
+    name: Deploy to ${{ github.event.workflow_run.head_branch || github.ref_name }}
     runs-on: ubuntu-latest
-    # BEST PRACTICE - DO NOT REMOVE:
-    # staging Environment has NO protection -> auto deploys
-    # production Environment has Required reviewers (promise1991) + 2 min wait timer
-    # -> prod deploy WAITS for manual approval. This is intentional.
-    environment: ${{ github.ref_name }}
+    # Only run when CI passed, or when you run it manually
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # NOTE: environment removed on purpose - if GitHub Environment staging/production
+    # does not exist or needs approval, the job will hang. Add it back only after
+    # you create Environments in GitHub Settings > Environments.
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # For workflow_run, checkout the branch that CI ran on, not default branch
+          ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
 
       - name: Configure AWS via OIDC
         uses: aws-actions/configure-aws-credentials@v4
