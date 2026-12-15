@@ -1,10 +1,10 @@
 #!/bin/bash
 set -e
 # PROD FLOW: Build -> Tag -> Push to ECR
-# Usage: ./1-build-and-push-ecr.sh 293160392232 eu-north-1
+# Usage: ./1-build-and-push-ecr.sh 0670-7929-0351 eu-north-1
 # Tags come from versions.env - SINGLE SOURCE OF TRUTH. Update ONLY versions.env for new versions.
 
-ACCOUNT_ID=${1:?ERROR: Provide AWS Account ID -> ./1-build-and-push-ecr.sh 293160392232 eu-north-1}
+ACCOUNT_ID=${1:?ERROR: Provide AWS Account ID -> ./1-build-and-push-ecr.sh 067079290351 eu-north-1}
 REGION=${2:-eu-north-1}
 REGISTRY="$ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com"
 
