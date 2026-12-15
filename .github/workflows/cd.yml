@@ -60,7 +60,7 @@ jobs:
       - name: Build and push images to ECR
         run: |
           chmod +x 1-build-and-push-ecr.sh
-          ./1-build-and-push-ecr.sh
+          ./1-build-and-push-ecr.sh 067079290351 eu-north-1
 
       - name: Create ecr-secret
         run: |
