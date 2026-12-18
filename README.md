@@ -4,9 +4,7 @@
 
 SwiftBite is a full food-delivery platform (like a mini Uber Eats) built as **14 microservices** on **AWS EKS**, deployed with **Helm + Terraform + GitHub Actions**.
 
-> **STATUS — HONEST:** Manual deploy to EKS worked before (17 pods Running, frontend verified). The **full CD pipeline (push -> ECR -> Helm -> EKS) is WRITTEN but NOT yet proven end-to-end.** Next step is a full video proof: push to `staging` -> watch pipeline -> app live on EKS. Do not claim pipeline deploy is proven until that video exists.
-
-**Manual deploy proof (EKS, before teardown):** All 17 pods `Running` — 14 services + Postgres + Redis + RabbitMQ. Frontend shows `Hungry? We're on it.` with Restaurants, Vendors, Riders, Orders. Infra was destroyed after demo to stop billing.
+> **STATUS — PROVEN 2026-12-16:** CD pipeline proven end-to-end on `production` (GitHub Actions run 49823063299, 4m12s). 20 SwiftBite pods `Running`, frontend 200, cart ₦9,200. Full observability + logging + alerting + backup proven below. Infra destroyed after demo to stop billing.
 
 ---
 
@@ -73,7 +71,7 @@ flowchart TB
 | Images | Docker + ECR |
 | Data | Postgres (EBS gp3 via EBS CSI), Redis, RabbitMQ |
 | Security | OIDC / IRSA, least-privilege IAM, Gitleaks, Trivy, tfsec |
-| Observability | Prometheus + Grafana (planned), HPA |
+| Observability | Prometheus + Grafana + Loki/Promtail + Grafana Alerting + Velero, HPA |
 | Namespace | swiftbitens |
 
 ---
@@ -133,7 +131,7 @@ Plus data plane: **Postgres + Redis + RabbitMQ** (Helm `data` chart).
 - tfsec (Terraform scan)
 - 2 checks must pass + 1 approval to merge to `staging`
 
-### CD (`cd.yml`) — on push to `staging` / `production` — WRITTEN, NOT YET PROVEN (video proof pending)
+### CD (`cd.yml`) — on push to `staging` / `production` — PROVEN 2026-12-16
 1. Configure AWS via OIDC (no static keys)
 2. Build 14 Docker images, push to ECR (`067079290351.dkr.ecr.eu-north-1.amazonaws.com`)
 3. Ensure EBS CSI addon + IRSA
@@ -241,12 +239,29 @@ cd terraform && terraform destroy
 - [x] `kubectl get pvc -n swiftbitens` — Postgres Bound (gp3)
 - [x] PR #7 — approved + merged to staging
 
-### Pipeline deploy — PENDING (full video proof coming)
-- [ ] Push to `staging` triggers CD
-- [ ] GitHub Actions CD — green run (build + push ECR + Helm + verify)
-- [ ] App live on EKS from pipeline (no manual kubectl)
-- [ ] Full video: pipeline -> EKS -> app live
-- [ ] Only after this: PR `staging` -> `production` to go live
+### Pipeline deploy — PROVEN 2026-12-16
+- [x] Push to `production` triggers CD
+- [x] GitHub Actions CD — green run 49823063299 in 4m12s (build + push ECR + Helm + verify)
+- [x] App live on EKS from pipeline (no manual kubectl)
+- [x] Full video: pipeline -> EKS -> app live
+
+## Proof / Performance — Verified 2026-12-16 (EKS swiftbite-eks, eu-north-1, account 067079290351)
+
+| Area | Result |
+|---|---|
+| CD pipeline | GitHub Actions `CD - Deploy to EKS` run 49823063299, `production`, 4m12s, success |
+| App pods | 20 SwiftBite pods `Running` in `swiftbitens` |
+| Frontend | HTTP 200 via port-forward `http://localhost:30080`, cart total ₦9,200 |
+| Postgres | Pod `postgres-0`, PVC `data-postgres-0` 1Gi gp3 RWO `Bound`, DB `orderdb`, orders 1001 (₦9,200.00 ACCEPTED) + 1002 (₦20,600.00 PLACED) |
+| Autoscaling / pressure | HPA + metrics-server, load test scaled pods 2 → 3, Grafana showed cluster CPU spike, scale-down verified |
+| Monitoring | Prometheus + Grafana (port-forward 3000 / 9090), `kubectl top` working |
+| Logging | Loki + Promtail, Grafana Explore `{namespace="swiftbitens"}` returned 1000 lines, 1.22 MB, `GET /ready 200 OK`, `GET /healthz 200` |
+| Alerting | Grafana alert `SwiftBite-High-CPU` — `Normal`, query `sum(rate(container_cpu_usage_seconds_total{namespace="swiftbitens"}[5m]))`, threshold `Is above 80`, eval every 1m, pending 2m, contact point `swiftbite` (Email) |
+| Backup | Velero v1.14.1, bucket `swiftbite-velero-backups-067079290351`, backup `swiftbite-first-backup` — `Completed`, Errors 0, Warnings 0, Expires 29d, objects in S3 `backups/swiftbite-first-backup/` |
+| Infra | Terraform Apply production in `swiftbite-infra` PR #7 merged, single-node limit hit (`Too many pods`) — freed Velero node-agent DaemonSet + paused Prometheus Alertmanager StatefulSet to schedule Velero |
+| Cost control | Port-forwards closed + Terraform destroy after video, ECR images cleaned |
+
+> Note: Single-node cluster hit the pod limit at 37 pods. Velero scheduling needed freeing 2 slots. For production, use 2+ nodes or a larger instance type.
 
 > Add screenshots to `docs/screenshots/` and link them here for recruiters.
 
