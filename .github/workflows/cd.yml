@@ -13,7 +13,7 @@ jobs:
     name: Deploy to ${{ github.event.workflow_run.head_branch || github.ref_name }}
     runs-on: ubuntu-latest
     # Only run when CI passed, or when you run it manually
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
     # NOTE: environment removed on purpose - if GitHub Environment staging/production
     # does not exist or needs approval, the job will hang. Add it back only after
     # you create Environments in GitHub Settings > Environments.
