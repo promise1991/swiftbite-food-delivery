@@ -3,7 +3,7 @@ set -e
 # Makes minikube able to PULL from ECR (prod process)
 # Tags from versions.env - SINGLE SOURCE OF TRUTH
 
-ACCOUNT_ID=${1:-067079290351}
+ACCOUNT_ID=${1:-<AWS_ACCOUNT_ID>}
 REGION=${2:-eu-north-1}
 REGISTRY="$ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com"
 NAMESPACE="swiftbitens"
@@ -39,4 +39,4 @@ docker pull $REGISTRY/frontend:$FRONTEND_TAG || true
 docker pull $REGISTRY/order-service:$ORDER_TAG || true
 
 echo ""
-echo "Next: Run ./3-deploy-with-ecr.sh"
+echo "Next: Run scripts/3-deploy-with-ecr.sh"
