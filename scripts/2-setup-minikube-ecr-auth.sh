@@ -39,4 +39,4 @@ docker pull $REGISTRY/frontend:$FRONTEND_TAG || true
 docker pull $REGISTRY/order-service:$ORDER_TAG || true
 
 echo ""
-echo "Next: Run ./3-deploy-with-ecr.sh"
+echo "Next: Run scripts/3-deploy-with-ecr.sh"
