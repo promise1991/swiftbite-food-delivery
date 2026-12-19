@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 # Deploy SwiftBite umbrella - Tags from versions.env (SINGLE SOURCE OF TRUTH)
-# Usage: ./3-deploy-with-ecr.sh
+# Usage: scripts/3-deploy-with-ecr.sh
 source ./versions.env
 NAMESPACE="swiftbitens"
 REGISTRY="<AWS_ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com"
