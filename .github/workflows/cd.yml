@@ -59,8 +59,8 @@ jobs:
 
       - name: Build and push images to ECR
         run: |
-          chmod +x 1-build-and-push-ecr.sh
-          ./1-build-and-push-ecr.sh
+          chmod +x scripts/1-build-and-push-ecr.sh
+          scripts/1-build-and-push-ecr.sh ${{ vars.AWS_ACCOUNT_ID }} eu-north-1
 
       - name: Create ecr-secret
         run: |
@@ -73,8 +73,8 @@ jobs:
 
       - name: Deploy SwiftBite with Helm
         run: |
-          chmod +x 3-deploy-with-ecr.sh
-          ./3-deploy-with-ecr.sh
+          chmod +x scripts/3-deploy-with-ecr.sh
+          scripts/3-deploy-with-ecr.sh
 
       - name: Apply security + HPA (LAST - after services exist)
         run: |
