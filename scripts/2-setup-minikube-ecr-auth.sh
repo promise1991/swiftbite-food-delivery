@@ -3,7 +3,7 @@ set -e
 # Makes minikube able to PULL from ECR (prod process)
 # Tags from versions.env - SINGLE SOURCE OF TRUTH
 
-ACCOUNT_ID=${1:-067079290351}
+ACCOUNT_ID=${1:-<AWS_ACCOUNT_ID>}
 REGION=${2:-eu-north-1}
 REGISTRY="$ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com"
 NAMESPACE="swiftbitens"

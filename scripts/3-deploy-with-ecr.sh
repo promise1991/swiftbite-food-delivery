@@ -4,7 +4,7 @@ set -e
 # Usage: ./3-deploy-with-ecr.sh
 source ./versions.env
 NAMESPACE="swiftbitens"
-REGISTRY="067079290351.dkr.ecr.eu-north-1.amazonaws.com"
+REGISTRY="<AWS_ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com"
 helm dependency update ./helm/swiftbite
 helm upgrade --install swiftbite ./helm/swiftbite --namespace $NAMESPACE --create-namespace \
   --set global.image.registry=$REGISTRY \
