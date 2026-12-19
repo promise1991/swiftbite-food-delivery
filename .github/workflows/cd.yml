@@ -27,7 +27,7 @@ jobs:
       - name: Configure AWS via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::067079290351:role/github-actions-swiftbite-deploy
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/github-actions-swiftbite-deploy
           aws-region: eu-north-1
 
       - name: Install kubectl + Helm
@@ -65,7 +65,7 @@ jobs:
       - name: Create ecr-secret
         run: |
           TOKEN=$(aws ecr get-login-password --region eu-north-1)
-          kubectl create secret docker-registry ecr-secret -n swiftbitens --docker-server=067079290351.dkr.ecr.eu-north-1.amazonaws.com --docker-username=AWS --docker-password=$TOKEN --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create secret docker-registry ecr-secret -n swiftbitens --docker-server=${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.eu-north-1.amazonaws.com --docker-username=AWS --docker-password=$TOKEN --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy data chart (Postgres + Redis + RabbitMQ)
         run: |
